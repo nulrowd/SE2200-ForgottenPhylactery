@@ -39,11 +39,10 @@ public class Room {
 
     public String roomUpdate(String newRoom) {
         for (int i = 1; i < roomOptions.length+1; i++){
-            if (newRoom.equals(Integer.toString(i))){
+            if (newRoom.equals(Integer.toString(i)) && roomOptions[i-1] != null){
                 currentRoom = roomOptions[i-1];
             }
         }
-
         return currentRoom;
     }
 }
