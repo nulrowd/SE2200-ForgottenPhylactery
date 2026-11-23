@@ -4,6 +4,7 @@ public class UI {
     //Build the lines that populate the screen
     private String mainUI = "";
     private final String lineSeparator = "**************************************************";
+    private Room room;
 
     /*
     mainUI = lineSeparator;
@@ -19,9 +20,6 @@ public class UI {
         switch (screenType) {
             case "menu":
                 menuScreen();
-                break;
-            case "play":
-                playScreen();
                 break;
             case "loading":
                 loadScreen();
@@ -39,22 +37,18 @@ public class UI {
                 exitScreen();
                 break;
         }
+    }
+    //Below is an overloaded version of refreshUI for the play screen
+    public void refreshUI(String screenType, String[] linesToPlay) {
+        //clear the screen
+        System.out.println("\033[H\033[2J");
+        System.out.flush();
 
-        //load the newest screen
-        /*
-        if (screenType.equals("menu")) {
-
-        } else if (screenType.equals("title")) {
-            titleScreen();
-        } else if (screenType.equals("load")) {
-            loadScreen();
-        } else if (screenType.equals("play")) {
-            playScreen();
-        } else if (screenType.equals("save")) {
-            saveGameScreen();
-        } else if (screenType.equals("exit")) {
-            exitScreen();
-        }*/
+        switch (screenType) {
+            case "play":
+                playScreen(linesToPlay);
+                break;
+        }
     }
 
     private void loadScreen() {
@@ -126,19 +120,25 @@ public class UI {
 
     }
 
-    private void playScreen() {
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
+    /*private void playScreen() {
         System.out.println(lineSeparator);
         System.out.println(createLine("Game Screen Placeholder", 0));
         System.out.println(lineSeparator);
+    }*/
+
+    private void playScreen(String[] linesToPrint) {
         System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
-        System.out.println(lineSeparator);
+        for (int i = 0; i < linesToPrint.length; i++) {
+            if (linesToPrint[i] != null) {
+                //Do nothing.
+                if (linesToPrint[i].equals("lineSeparator")) {
+                    System.out.println(lineSeparator);
+                } else {
+                    System.out.println(createLine(linesToPrint[i], 0));
+                }
+            }
+        }
+        //System.out.println(createLine("Game Screen Placeholder", 0));
         System.out.println(lineSeparator);
     }
 

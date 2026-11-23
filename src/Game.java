@@ -6,6 +6,8 @@ public class Game {
     private final Scanner scanner;
     //Create UI object that will be used to determine the screens displayed in the game and refresh screen
     private final UI ui;
+    //Create Room object that will be used to determine current room.
+    private final Room room;
     //Maintains the game state
     private GameState gameState;
 
@@ -13,9 +15,10 @@ public class Game {
     private boolean running = true;
 
     //Constructor for game object
-    public Game(Scanner scanner, UI ui) {
+    public Game(Scanner scanner, UI ui, Room room) {
         this.scanner = scanner;
         this.ui = ui;
+        this.room = room;
         this.gameState = GameState.title;
     }
 
@@ -96,8 +99,12 @@ public class Game {
     }
 
     private void playGame() {
-        ui.refreshUI("play");
-        gameMenu();
+        //**Under the assumption that merging with character creation will come later
+        //**A starting room will be directly loaded into play the session. -Hunter
+        String[] printList = new String[32];
+        printList = room.loadRoom(room.currentRoom);
+        ui.refreshUI("play", printList);
+        room.roomUpdate(gameMenu());
     }
 
     //Input method to take in user input value
