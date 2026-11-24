@@ -5,6 +5,11 @@ import java.util.Scanner;
 public class Combat {
     private final Scanner scanner;
     private final Random random;
+    // Ability state belongs to the current encounter, not the saved player.
+    private boolean abilityUsed;
+    private boolean shadowWalk;
+    private int bindingTurns;
+    private int strengthBonus;
 
     public Combat(Scanner scanner) {
         this(scanner, new Random());
@@ -16,6 +21,11 @@ public class Combat {
     }
 
     public CombatResult start(Player player, Enemy enemy) {
+        abilityUsed = false;
+        shadowWalk = false;
+        bindingTurns = 0;
+        strengthBonus = 0;
+        player.setDefending(false);
         System.out.println("\nA " + enemy.getName() + " appears!");
 
         while (player.isAlive() && enemy.isAlive()) {
@@ -31,7 +41,7 @@ public class Combat {
                 player.addExperience(enemy.getExperienceReward());
 
                 System.out.println("You defeated " + enemy.getName()
-                        + " and gained " + enemy.getExperienceReward() + " XP.");
+                        + ".");
 
                 return CombatResult.VICTORY;
             }
@@ -61,37 +71,71 @@ public class Combat {
             System.out.println("4. Flee");
         }
 
+        System.out.println("5. " + player.getCharacterClass().ability
+                + (abilityUsed ? " (used)" : " (available)"));
         System.out.print("Choose an action: ");
     }
 
     private boolean playerTurn(Player player, Enemy enemy) {
-        CombatAction action = getCombatAction(enemy);
 
-        switch (action) {
-            case ATTACK:
-                attack(
-                        player.getName(),
-                        player.getAttackBonus(),
-                        enemy.getName(),
-                        enemy.getDefenseBonus(),
-                        enemy::takeDamage);
-                return false;
+        while (true) {
 
-            case DEFEND:
-                player.setDefending(true);
-                System.out.println(player.getName()
-                        + " braces for the next attack. Defense +3.");
-                return false;
+            CombatAction action = getCombatAction(enemy);
 
-            case USE_ITEM:
-                useItem(player, enemy);
-                return false;
+            switch (action) {
 
-            case FLEE:
-                return flee(player, enemy);
+                case ATTACK:
 
-            default:
-                return false;
+                    attack(
+                            player.getName(),
+                            player.getAttackBonus() + strengthBonus,
+                            enemy.getName(),
+                            enemy.getDefenseBonus(),
+                            enemy::takeDamage, player.getDamageBonus() + (strengthBonus > 0 ? 2 : 0)
+                    );
+
+                    return false;
+
+                case DEFEND:
+
+                    player.setDefending(true);
+
+                    System.out.println(
+                            player.getName()
+                                    + " braces for the next attack."
+                                    + " Defense +3."
+                    );
+
+                    return false;
+
+                case USE_ITEM:
+
+                    if (useItem(player, enemy)) {
+                        return false;
+                    }
+
+                    // Item use failed or was cancelled.
+                    // Allow the player to choose again.
+                    displayStatus(player, enemy);
+
+                    break;
+
+                case ABILITY:
+                    if (abilityUsed) {
+                        System.out.println("You already used your ability this battle.");
+                        displayStatus(player, enemy);
+                        break;
+                    }
+                    useAbility(player, enemy);
+                    return false;
+
+                case FLEE:
+
+                    return flee(player, enemy);
+
+                default:
+                    break;
+            }
         }
     }
 
@@ -108,6 +152,9 @@ public class Combat {
 
                 case "3":
                     return CombatAction.USE_ITEM;
+
+                case "5":
+                    return CombatAction.ABILITY;
 
                 case "4":
                     if (enemy.isBoss()) {
@@ -126,8 +173,32 @@ public class Combat {
         }
     }
 
+    private void useAbility(Player player, Enemy enemy) {
+        abilityUsed = true;
+        switch (player.getCharacterClass()) {
+            case WARRIOR:
+                System.out.println("Berserker Attack!");
+                attack(player.getName(), player.getAttackBonus() + strengthBonus, enemy.getName(),
+                        enemy.getDefenseBonus(), enemy::takeDamage, player.getDamageBonus() + (strengthBonus > 0 ? 2 : 0), 2);
+                break;
+            case ROGUE:
+                shadowWalk = true;
+                System.out.println("Shadow Walk! Your next incoming hit will miss.");
+                break;
+            case WIZARD:
+                bindingTurns = 2;
+                System.out.println("Binding Spell! The next two enemy turns will miss.");
+                break;
+        }
+    }
+
     private void enemyTurn(Player player, Enemy enemy) {
         if (!enemy.isAlive()) {
+            return;
+        }
+        if (bindingTurns > 0) {
+            bindingTurns--;
+            System.out.println(enemy.getName() + " misses due to Binding Spell.");
             return;
         }
 
@@ -136,12 +207,24 @@ public class Combat {
                 enemy.getAttackBonus(),
                 player.getName(),
                 player.getDefenseBonus(),
-                player::takeDamage);
+                player::takeDamage, 0, 1, true);
     }
 
     private void attack(String attackerName, int attackBonus,
             String defenderName, int defenseBonus,
-            DamageReceiver receiver) {
+            DamageReceiver receiver, int damageBonus) {
+        attack(attackerName, attackBonus, defenderName, defenseBonus, receiver, damageBonus, 1);
+    }
+
+    private void attack(String attackerName, int attackBonus,
+            String defenderName, int defenseBonus,
+            DamageReceiver receiver, int damageBonus, int multiplier) {
+        attack(attackerName, attackBonus, defenderName, defenseBonus, receiver, damageBonus, multiplier, false);
+    }
+
+    private void attack(String attackerName, int attackBonus,
+            String defenderName, int defenseBonus,
+            DamageReceiver receiver, int damageBonus, int multiplier, boolean enemyAttack) {
 
         int attackRoll = rollDie(20) + attackBonus;
         int defenseRoll = rollDie(20) + defenseBonus;
@@ -151,7 +234,12 @@ public class Combat {
                 + "'s defense roll of " + defenseRoll + ".");
 
         if (attackRoll >= defenseRoll) {
-            int damage = rollDie(6);
+            if (enemyAttack && shadowWalk) {
+                shadowWalk = false;
+                System.out.println("Shadow Walk! " + attackerName + " misses.");
+                return;
+            }
+            int damage = (rollDie(6) + damageBonus) * multiplier;
 
             receiver.takeDamage(damage);
 
@@ -163,60 +251,104 @@ public class Combat {
         }
     }
 
-    private void useItem(Player player, Enemy enemy) {
+    private boolean useItem(Player player, Enemy enemy) {
+
         List<Player.Item> items = player.getInventory();
 
         if (items.isEmpty()) {
             System.out.println("You have no items to use.");
-            return;
+            return false;
         }
 
         System.out.println("Items:");
 
         for (int i = 0; i < items.size(); i++) {
-            System.out.println((i + 1) + ". " + items.get(i).getName());
+
+            System.out.println(
+                    (i + 1) + ". " + items.get(i).getName()
+            );
         }
 
-        System.out.print("Choose an item number, or 0 to cancel: ");
+        System.out.print(
+                "Choose an item number, or 0 to cancel: "
+        );
 
         int itemChoice;
 
         try {
-            itemChoice = Integer.parseInt(scanner.nextLine().trim());
+            itemChoice = Integer.parseInt(
+                    scanner.nextLine().trim()
+            );
         } catch (NumberFormatException exception) {
+
             System.out.println("Invalid item selection.");
-            return;
+            return false;
         }
 
         if (itemChoice == 0) {
+
             System.out.println("Item use cancelled.");
-            return;
+            return false;
         }
 
         if (itemChoice < 1 || itemChoice > items.size()) {
+
             System.out.println("Invalid item selection.");
-            return;
+            return false;
         }
 
         Player.Item item = items.get(itemChoice - 1);
 
-        if (item.getType() == Player.ItemType.HEALING_POTION) {
-            player.heal(item.getEffectAmount());
-            player.removeItem(item);
+        switch (item.getType()) {
 
-            System.out.println("You use " + item.getName()
-                    + " and restore " + item.getEffectAmount() + " HP.");
+            case HEALING_POTION:
 
-        } else if (item.getType() == Player.ItemType.HOLY_WATER) {
-            enemy.takeDamage(item.getEffectAmount());
-            player.removeItem(item);
+                int previousHealth = player.getHealth();
 
-            System.out.println("You throw " + item.getName()
-                    + " and deal " + item.getEffectAmount() + " damage.");
+                player.heal(item.getEffectAmount());
+                player.removeItem(item);
 
-        } else {
-            System.out.println(item.getName()
-                    + " cannot be used during combat.");
+                System.out.println(
+                        "You use " + item.getName()
+                                + " and restore "
+                                + (player.getHealth() - previousHealth)
+                                + " HP."
+                );
+
+                return true;
+
+            case STRENGTH_POTION:
+
+                if (strengthBonus > 0) {
+                    System.out.println("A Strength Potion is already active.");
+                    return false;
+                }
+
+                strengthBonus = item.getEffectAmount();
+                player.removeItem(item);
+                System.out.println("Strength Potion: +" + strengthBonus
+                        + " attack and +2 damage for this battle.");
+                return true;
+
+            case HOLY_WATER:
+
+                enemy.takeDamage(item.getEffectAmount());
+                player.removeItem(item);
+
+                System.out.println(
+                        "You throw " + item.getName()
+                                + " at " + enemy.getName() + "."
+                );
+
+                return true;
+
+            default:
+
+                System.out.println(
+                        "This item cannot be used in combat."
+                );
+
+                return false;
         }
     }
 

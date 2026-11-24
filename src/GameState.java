@@ -5,5 +5,6 @@ public enum GameState {
     load,
     play,
     save,
+    ending,
     exit
 }

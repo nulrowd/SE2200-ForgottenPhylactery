@@ -3,14 +3,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-public class Player {
-    private final String name;
+public class Player extends Character {
+    private CharacterClass characterClass = CharacterClass.WARRIOR;
+    public static final int MAX_LEVEL = 5;
     private int level;
     private int experience;
-    private int maxHealth;
-    private int health;
-    private final int baseAttackBonus;
-    private final int baseDefenseBonus;
     private int abilityAttackBonus;
     private int abilityDefenseBonus;
     private boolean defending;
@@ -19,76 +16,73 @@ public class Player {
     private final List<Item> inventory;
 
     public Player(String name, int maxHealth, int baseAttackBonus, int baseDefenseBonus) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Player name cannot be blank.");
-        }
-        if (maxHealth <= 0) {
-            throw new IllegalArgumentException("Maximum health must be positive.");
-        }
-
-        this.name = name;
+        super(name, maxHealth, baseAttackBonus, baseDefenseBonus);
         this.level = 1;
-        this.maxHealth = maxHealth;
-        this.health = maxHealth;
-        this.baseAttackBonus = baseAttackBonus;
-        this.baseDefenseBonus = baseDefenseBonus;
         this.inventory = new ArrayList<>();
     }
 
-    public String getName() {
-        return name;
-    }
 
     public int getLevel() {
         return level;
     }
 
-    public void setLevel(int level) {
-        if (level < 1) {
-            throw new IllegalArgumentException("Level must be at least 1.");
-        }
-        this.level = level;
+    public Player(String name, CharacterClass characterClass) {
+        this(name, characterClass.hp, characterClass.attack, characterClass.defense);
+        this.characterClass = characterClass;
     }
 
-    public int getExperience() {
-        return experience;
+    public CharacterClass getCharacterClass() { return characterClass; }
+    public int getDamageBonus() { return characterClass.damage + level - 1; }
+    public int getExperience() { return experience; }
+    public int getXpToNextLevel() {
+        return level == MAX_LEVEL ? 0 : level * 50 - experience;
     }
 
     public void addExperience(int amount) {
-        if (amount > 0) {
-            experience += amount;
+        if (amount <= 0) return;
+        experience = (int) Math.min(Integer.MAX_VALUE, (long) experience + amount);
+        System.out.println("Gained " + amount + " XP.");
+        while (level < MAX_LEVEL && experience >= level * 50) {
+            level++;
+            maxHealth += 10;
+            heal(10);
+            System.out.println("LEVEL UP! Level " + level + " (+10 HP, +1 attack, +1 defense)");
         }
     }
 
-    public int getMaxHealth() {
-        return maxHealth;
+    // Restore exact saved health after reconstructing level from XP.
+    void restoreSavedStats(int xp, int savedHealth) {
+        if (xp < 0) throw new IllegalArgumentException("Invalid XP");
+        experience = xp;
+        level = Math.min(MAX_LEVEL, 1 + xp / 50);
+        maxHealth = characterClass.hp + 10 * (level - 1);
+        if (savedHealth <= 0 || savedHealth > maxHealth)
+            throw new IllegalArgumentException("Invalid health");
+        health = savedHealth;
     }
 
-    public int getHealth() {
-        return health;
-    }
+    Item getEquippedWeapon() { return equippedWeapon; }
+    Item getEquippedArmor() { return equippedArmor; }
 
-    public boolean isAlive() {
-        return health > 0;
-    }
 
-    public void takeDamage(int damage) {
-        health = Math.max(0, health - Math.max(0, damage));
-    }
+
+
 
     public void heal(int amount) {
         health = Math.min(maxHealth, health + Math.max(0, amount));
     }
 
+    @Override
     public int getAttackBonus() {
-        return baseAttackBonus + abilityAttackBonus
+        return attackBonus + level - 1 + abilityAttackBonus
                 + (equippedWeapon == null ? 0 : equippedWeapon.getAttackBonus());
     }
 
+    @Override
     public int getDefenseBonus() {
         int defendBonus = defending ? 3 : 0;
 
-        return baseDefenseBonus + abilityDefenseBonus + defendBonus
+        return defenseBonus + level - 1 + abilityDefenseBonus + defendBonus
                 + (equippedArmor == null ? 0 : equippedArmor.getDefenseBonus());
     }
 
@@ -116,14 +110,25 @@ public class Player {
     }
 
     public boolean removeItem(Item item) {
-        return inventory.remove(item);
+        if (!inventory.remove(item)) {
+            return false;
+        }
+
+        if (item == equippedWeapon) {
+            equippedWeapon = null;
+        }
+
+        if (item == equippedArmor) {
+            equippedArmor = null;
+        }
+        return true;
     }
 
     public Item removeRandomNonWeaponItem(Random random) {
         List<Item> removableItems = new ArrayList<>();
 
         for (Item item : inventory) {
-            if (item.getType() != ItemType.WEAPON) {
+            if (item.getType() != ItemType.WEAPON && item.getType() != ItemType.ARMOR && item.getType() != ItemType.QUEST_ITEM) {
                 removableItems.add(item);
             }
         }
@@ -133,7 +138,7 @@ public class Player {
         }
 
         Item lostItem = removableItems.get(random.nextInt(removableItems.size()));
-        inventory.remove(lostItem);
+        removeItem(lostItem);
         return lostItem;
     }
 
@@ -157,8 +162,9 @@ public class Player {
 
     // Used to reload the player to their state before combat.
     public Player copy() {
-        Player copy = new Player(name, maxHealth, baseAttackBonus, baseDefenseBonus);
+        Player copy = new Player(name, maxHealth, attackBonus, defenseBonus);
 
+        copy.characterClass = characterClass;
         copy.level = level;
         copy.experience = experience;
         copy.health = health;
@@ -177,6 +183,10 @@ public class Player {
             throw new IllegalArgumentException("Checkpoint cannot be null.");
         }
 
+        characterClass = checkpoint.characterClass;
+        maxHealth = checkpoint.maxHealth;
+        attackBonus = checkpoint.attackBonus;
+        defenseBonus = checkpoint.defenseBonus;
         level = checkpoint.level;
         experience = checkpoint.experience;
         health = checkpoint.health;
@@ -194,6 +204,7 @@ public class Player {
         WEAPON,
         ARMOR,
         HEALING_POTION,
+        STRENGTH_POTION,
         HOLY_WATER,
         LOOT,
         QUEST_ITEM
@@ -239,6 +250,10 @@ public class Player {
             return new Item(name, ItemType.HEALING_POTION, healingAmount, 0, 0);
         }
 
+        public static Item strengthPotion(String name, int attackAmount) {
+            return new Item(name, ItemType.STRENGTH_POTION, attackAmount, 0, 0);
+        }
+
         public static Item holyWater(String name, int damageAmount) {
             return new Item(name, ItemType.HOLY_WATER, damageAmount, 0, 0);
         }
@@ -250,5 +265,20 @@ public class Player {
         public static Item armor(String name, int defenseBonus) {
             return new Item(name, ItemType.ARMOR, 0, 0, defenseBonus);
         }
+
+        public static Item questItem(String name) {
+            return new Item(name, ItemType.QUEST_ITEM, 0, 0, 0);
+        }
+
+
+    }
+
+    public boolean hasItem(String itemName) {
+        for (Item item : inventory) {
+            if (item.getName().equalsIgnoreCase(itemName)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

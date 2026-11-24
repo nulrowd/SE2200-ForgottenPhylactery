@@ -1,16 +1,8 @@
-import java.io.IOException;
-
 public class UI {
     //Build the lines that populate the screen
-    private String mainUI = "";
     private final String lineSeparator = "**************************************************";
     private Room room;
 
-    /*
-    mainUI = lineSeparator;
-    mainUI = mainUI + createLine("WELCOME TO FORGOTTEN PHYLACTERY");
-    mainUI = mainUI + lineSeparator;
-     */
 
     public void refreshUI(String screenType) {
         //clear the screen
@@ -24,18 +16,20 @@ public class UI {
             case "loading":
                 loadScreen();
                 break;
-            case "loadGame":
+            case "load":
                 loadGameScreen();
                 break;
             case "title":
                 titleScreen();
                 break;
-            case "saveGame":
+            case "save":
                 saveGameScreen();
                 break;
             case "exit":
                 exitScreen();
                 break;
+            default:
+                System.out.println("Unknown screen type "  + screenType);
         }
     }
     //Below is an overloaded version of refreshUI for the play screen
@@ -58,14 +52,14 @@ public class UI {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("Now loading...,", 0));
+        System.out.println(createLine("Now loading...,", 1));
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 0));
+        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 1));
     }
 
     private void saveGameScreen() {
@@ -81,8 +75,8 @@ public class UI {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("Game saved...", 0));
-        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 0));
+        System.out.println(createLine("Game saved...", 1));
+        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 1));
     }
 
     private void loadGameScreen() {
@@ -98,8 +92,8 @@ public class UI {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("Game loaded...", 0));
-        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 0));
+        System.out.println(createLine("Game loaded...", 1));
+        System.out.println(createLine("PRESS [ENTER] TO CONTINUE", 1));
     }
 
     private void exitScreen() {
@@ -109,14 +103,14 @@ public class UI {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("The battle waits for another day...", 0));
+        System.out.println(createLine("The battle waits for another day...", 1));
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("PRESS [ENTER] TO EXIT", 0));
+        System.out.println(createLine("PRESS [ENTER] TO EXIT", 1));
 
     }
 
@@ -134,7 +128,7 @@ public class UI {
                 if (linesToPrint[i].equals("lineSeparator")) {
                     System.out.println(lineSeparator);
                 } else {
-                    System.out.println(createLine(linesToPrint[i], 0));
+                    System.out.println(createLine(linesToPrint[i], 1));
                 }
             }
         }
@@ -145,32 +139,32 @@ public class UI {
     private void titleScreen() {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("The Forgotten Phylactery", 0));
-        System.out.println(createLine("A Text-Based Adventure", 0));
-        System.out.println(createLine("Intro to Software Engineering - SE2200", 0));
-        System.out.println(createLine("By:", 0));
-        System.out.println(createLine("Hunter Bundy", 0));
-        System.out.println(createLine("Kelly Izzard", 0));
-        System.out.println(createLine("Gavin Sullivan", 0));
-        System.out.println(createLine("Jonathan Worlund", 0));
+        System.out.println(createLine("The Forgotten Phylactery", 1));
+        System.out.println(createLine("A Text-Based Adventure", 1));
+        System.out.println(createLine("Intro to Software Engineering - SE2200", 1));
+        System.out.println(createLine("By:", 1));
+        System.out.println(createLine("Hunter Bundy", 1));
+        System.out.println(createLine("Kelly Izzard", 1));
+        System.out.println(createLine("Gavin Sullivan", 1));
+        System.out.println(createLine("Jonathan Worlund", 1));
         System.out.println(lineSeparator);
-        System.out.println(createLine("Press [ENTER] to continue...", 0));
+        System.out.println(createLine("Press [ENTER] to continue...", 1));
         System.out.println(lineSeparator);
     }
 
     private void menuScreen() {
         System.out.println(lineSeparator);
         System.out.println(lineSeparator);
-        System.out.println(createLine("The Forgotten Phylactery", 0));
-        System.out.println(createLine("A Text-Based Adventure", 0));
-        System.out.println(createLine("----------", 0));
-        System.out.println(createLine("Choose an option:", 0));
-        System.out.println(createLine("1: New Game", 0));
-        System.out.println(createLine("2: Load Game", 0));
-        System.out.println(createLine("3: Exit", 0));
-        System.out.println(createLine("----------", 0));
+        System.out.println(createLine("The Forgotten Phylactery", 1));
+        System.out.println(createLine("A Text-Based Adventure", 1));
+        System.out.println(createLine("----------", 1));
+        System.out.println(createLine("Choose an option:", 1));
+        System.out.println(createLine("1: New Game", 1));
+        System.out.println(createLine("2: Load Game", 1));
+        System.out.println(createLine("3: Exit", 1));
+        System.out.println(createLine("----------", 1));
         System.out.println(lineSeparator);
-        System.out.println(createLine("Press [ENTER] to continue...", 0));
+        System.out.println(createLine("Press [ENTER] to continue...", 1));
         System.out.println(lineSeparator);
     }
 
@@ -207,4 +201,25 @@ public class UI {
         }
         return outLine;
     }
+
+
+    public void storyScreen(String title, String[] lines) {
+
+        String[] screen = new String[lines.length + 5];
+
+        screen[0] = title;
+        screen[1] = "lineSeparator";
+
+        for (int i = 0; i < lines.length; i++) {
+            screen[i + 2] = lines[i];
+        }
+
+        screen[screen.length - 3] = " ";
+        screen[screen.length - 2] = "lineSeparator";
+        screen[screen.length - 1] =
+                "PRESS [ENTER] TO CONTINUE";
+
+        refreshUI("play", screen);
+    }
+
 }
