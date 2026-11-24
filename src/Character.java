@@ -1,40 +1,70 @@
-public abstract class Character{
-    
+public abstract class Character {
     protected String name;
-    protected int maxHP;
-    protected int currentHP;
-    protected int attack;
-    protected int defense;
+    protected int maxHealth;
+    protected int health;
+    protected int attackBonus;
+    protected int defenseBonus;
 
-    public Character(String name, int maxHP, int attack, int defnese){
+    public Character(String name, int maxHealth, int attackBonus, int defenseBonus) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Character name cannot be blank.");
+        }
+        if (maxHealth <= 0) {
+            throw new IllegalArgumentException("Maximum health must be positive.");
+        }
+
         this.name = name;
-        this.maxHP = maxHP;
-        this.currentHP = this.maxHP;
-        this.attack = attack;
-        this.defense = defense;
+        this.maxHealth = maxHealth;
+        this.health = maxHealth;
+        this.attackBonus = Math.max(0, attackBonus);
+        this.defenseBonus = Math.max(0, defenseBonus);
     }
 
-    public void takeDamage(int damageAmount){
-        this.currentHP = this.currentHP - damageAmount;
+    public void takeDamage(int damageAmount) {
+        this.health = Math.max(0, this.health - Math.max(0, damageAmount));
     }
 
-    public boolean isAlive(){
-        return this.currentHP > 0;
+    public boolean isAlive() {
+        return this.health > 0;
     }
 
+    public String getName() {
+        return name;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public int getCurrentHp() { return currentHP; }
-    public void setCurrentHp(int currentHp) {this.currentHP = currentHp;}
+    public int getHealth() {
+        return health;
+    }
 
-    public int getMaxHp() { return maxHP; }
-    public void setMaxHp(int maxHp) { this.maxHP = maxHP; }
+    public void setHealth(int health) {
+        this.health = Math.max(0, Math.min(this.maxHealth, health));
+    }
 
-    public int getAttack() { return attack; }
-    public void setAttack(int attack) { this.attack = attack; }
+    public int getMaxHealth() {
+        return maxHealth;
+    }
 
-    public int getDefense() { return defense; }
-    public void setDefense(int defense) { this.defense = defense; }
+    public void setMaxHealth(int maxHealth) {
+        this.maxHealth = Math.max(1, maxHealth);
+    }
+
+    public int getAttackBonus() {
+        return attackBonus;
+    }
+
+    public void setAttackBonus(int attackBonus) {
+        this.attackBonus = Math.max(0, attackBonus);
+    }
+
+    public int getDefenseBonus() {
+        return defenseBonus;
+    }
+
+    public void setDefenseBonus(int defenseBonus) {
+        this.defenseBonus = Math.max(0, defenseBonus);
+    }
 }
